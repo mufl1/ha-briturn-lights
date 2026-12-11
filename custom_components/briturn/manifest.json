@@ -1,6 +1,9 @@
 {
   "domain": "briturn",
   "name": "Briturn Wi-Fi Lights",
+  "categories": [
+    "lighting.bulbs_lamps"
+  ],
   "codeowners": [
     "@mufl1"
   ],
@@ -12,8 +15,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/mufl1/ha-briturn-lights/issues",
   "requirements": [],
-  "version": "0.1.0",
-  "categories": [
-    "lighting.bulbs_lamps"
-  ]
+  "version": "0.1.0"
 }
