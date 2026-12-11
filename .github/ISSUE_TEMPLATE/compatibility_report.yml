@@ -1,0 +1,31 @@
+name: Compatibility report
+description: Report whether another Briturn or Zengge-family bulb works
+title: "[Compatibility]: "
+labels: [question]
+body:
+  - type: input
+    id: product
+    attributes:
+      label: Product and model
+    validations:
+      required: true
+  - type: input
+    id: home_assistant
+    attributes:
+      label: Home Assistant version
+    validations:
+      required: true
+  - type: checkboxes
+    id: controls
+    attributes:
+      label: Controls tested
+      options:
+        - label: Power
+        - label: Brightness
+        - label: RGB color
+        - label: White color temperature
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Do not include Wi-Fi credentials or device secrets.

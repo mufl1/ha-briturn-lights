@@ -1,0 +1,19 @@
+# Contributing
+
+Bug reports, compatibility reports, and pull requests are welcome.
+
+## Before opening an issue
+
+Check the README and [troubleshooting guide](docs/troubleshooting.md). For discovery problems, include the Home Assistant version, bulb model, whether manual setup works, and relevant error text. Remove credentials and unrelated private data from logs.
+
+## Pull requests
+
+- Keep the integration's domain as `briturn` so existing installations and entity IDs remain compatible.
+- Keep runtime files inside `custom_components/briturn/`.
+- Update translations and user documentation when behavior changes.
+- Run Python compilation and JSON parsing locally when applicable. GitHub Actions run HACS validation and Home Assistant `hassfest` checks for pushes and pull requests.
+- Describe the behavior change and how it was verified.
+
+## Compatibility reports
+
+When reporting a new bulb variant, include its exact product/model name, protocol model byte if known, and which controls work. Do not post Wi-Fi credentials or unique device secrets.

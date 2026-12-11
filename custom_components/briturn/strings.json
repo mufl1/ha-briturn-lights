@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Briturn bulb",
+        "menu_options": {
+          "scan": "Scan the local network",
+          "manual": "Enter IP address manually"
+        }
+      },
+      "manual": {
+        "title": "Add a Briturn bulb manually",
+        "description": "Pair the bulb to Wi-Fi with the vendor Briturn/Surplife app before adding it here.",
+        "data": {
+          "host": "IP address",
+          "name": "Name"
+        }
+      },
+      "scan": {
+        "title": "Choose a discovered bulb",
+        "description": "Select the bulbs to add. Newly added bulbs use the name prefix below and their IP suffix; you can rename them later.",
+        "data": {
+          "hosts": "Discovered bulbs",
+          "name": "Name prefix"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach a Briturn/Zengge bulb on TCP :5577 at that IP."
+    },
+    "abort": {
+      "already_configured": "This bulb is already configured.",
+      "all_configured": "All compatible bulbs found on the network are already configured.",
+      "no_devices_found": "No compatible bulbs were found. Check that the bulbs are paired and on the same local network, then try again or add an IP manually."
+    }
+  }
+}

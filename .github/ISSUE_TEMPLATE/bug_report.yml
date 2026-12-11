@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a problem with discovering or controlling a Briturn bulb
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      placeholder: 2026.12.1
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+    validations:
+      required: true
+  - type: input
+    id: bulb
+    attributes:
+      label: Bulb model
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include relevant log text after removing credentials and private data.
+    validations:
+      required: true
+  - type: dropdown
+    id: discovery
+    attributes:
+      label: Setup method
+      options:
+        - Network scan
+        - Manual IP address
+        - Existing setup
+    validations:
+      required: true

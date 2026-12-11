@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aggiungi una lampadina Briturn",
+        "menu_options": {
+          "scan": "Scansiona la rete locale",
+          "manual": "Inserisci l'indirizzo IP manualmente"
+        }
+      },
+      "manual": {
+        "title": "Aggiungi una lampadina Briturn manualmente",
+        "description": "Associa prima la lampadina al Wi-Fi con l'app Briturn o Surplife.",
+        "data": {
+          "host": "Indirizzo IP",
+          "name": "Nome"
+        }
+      },
+      "scan": {
+        "title": "Scegli una lampadina trovata",
+        "description": "Seleziona le lampadine da aggiungere. Le nuove lampadine useranno il prefisso qui sotto e il suffisso del loro IP; potrai rinominarle in seguito.",
+        "data": {
+          "hosts": "Lampadine trovate",
+          "name": "Prefisso del nome"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile raggiungere una lampadina Briturn/Zengge sulla porta TCP 5577 a questo indirizzo."
+    },
+    "abort": {
+      "already_configured": "Questa lampadina è già configurata.",
+      "all_configured": "Tutte le lampadine compatibili trovate in rete sono già configurate.",
+      "no_devices_found": "Non è stata trovata nessuna lampadina compatibile. Verifica che sia associata al Wi-Fi e sulla stessa rete locale, poi riprova o inserisci l'IP manualmente."
+    }
+  }
+}
