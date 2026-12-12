@@ -9,19 +9,42 @@ import asyncio
 from dataclasses import dataclass
 import logging
 
-_DEVICE_LOCKS: dict[tuple[str, int], asyncio.Lock] = {}
-_CONNECTION_LIMIT = asyncio.Semaphore(2)
 _COMMAND_ATTEMPTS = 2
+_COMMAND_CONCURRENCY = 2
+_QUERY_CONCURRENCY = 48
 _RETRY_DELAY = 0.15
+_CLOSE_TIMEOUT = 0.5
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class _LoopResources:
+    device_locks: dict[tuple[str, int], asyncio.Lock]
+    command_slots: asyncio.Semaphore
+    query_slots: asyncio.Semaphore
+
+
+def _loop_resources() -> _LoopResources:
+    """Return locks and limits bound to the current Home Assistant event loop."""
+    loop = asyncio.get_running_loop()
+    resources = getattr(loop, "_briturn_protocol_resources", None)
+    if resources is None:
+        resources = _LoopResources(
+            device_locks={},
+            command_slots=asyncio.Semaphore(_COMMAND_CONCURRENCY),
+            query_slots=asyncio.Semaphore(_QUERY_CONCURRENCY),
+        )
+        loop._briturn_protocol_resources = resources
+    return resources
 
 
 def _device_lock(host: str, port: int) -> asyncio.Lock:
     """Return the per-device lock shared by commands and state queries."""
+    resources = _loop_resources()
     key = (host, port)
-    if key not in _DEVICE_LOCKS:
-        _DEVICE_LOCKS[key] = asyncio.Lock()
-    return _DEVICE_LOCKS[key]
+    if key not in resources.device_locks:
+        resources.device_locks[key] = asyncio.Lock()
+    return resources.device_locks[key]
 
 MASK_RGB_ONLY = 0xF0
 MASK_WHITE_ONLY = 0x0F
@@ -83,6 +106,8 @@ def parse_state(resp: bytes) -> BulbState | None:
         return None
     if resp[2] not in (0x23, 0x24) or resp[13] != _csum(resp[:13]):
         return None
+    if resp[12] not in (MODE_FLAG_RGB, MODE_FLAG_WHITE):
+        return None
     is_on = resp[2] == 0x23
     r, g, b = resp[6], resp[7], resp[8]
     ww, cw = resp[9], resp[11]
@@ -105,10 +130,16 @@ def parse_state(resp: bytes) -> BulbState | None:
 
 
 async def _rw_unlocked(
-    host: str, port: int, payload: bytes, read_bytes: int, timeout: float
+    host: str,
+    port: int,
+    payload: bytes,
+    read_bytes: int,
+    timeout: float,
+    retries: int = _COMMAND_ATTEMPTS - 1,
 ) -> bytes:
-    """Send one frame with a retry. Caller must hold the device lock."""
-    for attempt in range(_COMMAND_ATTEMPTS):
+    """Send one frame with bounded retries; caller must hold both locks."""
+    attempts = max(1, int(retries) + 1)
+    for attempt in range(attempts):
         writer: asyncio.StreamWriter | None = None
         try:
             reader, writer = await asyncio.wait_for(
@@ -120,28 +151,28 @@ async def _rw_unlocked(
                 return b""
             return await asyncio.wait_for(reader.readexactly(read_bytes), timeout=timeout)
         except asyncio.IncompleteReadError as err:
-            if attempt + 1 == _COMMAND_ATTEMPTS:
+            if attempt + 1 == attempts:
                 return err.partial
             _LOGGER.debug(
                 "Briturn %s returned a partial response; retrying (%s/%s)",
                 host,
                 attempt + 1,
-                _COMMAND_ATTEMPTS,
+                attempts,
             )
         except (OSError, TimeoutError):
-            if attempt + 1 == _COMMAND_ATTEMPTS:
+            if attempt + 1 == attempts:
                 raise
             _LOGGER.debug(
                 "Briturn %s command timed out or disconnected; retrying (%s/%s)",
                 host,
                 attempt + 1,
-                _COMMAND_ATTEMPTS,
+                attempts,
             )
         finally:
             if writer is not None:
                 writer.close()
                 try:
-                    await writer.wait_closed()
+                    await asyncio.wait_for(writer.wait_closed(), timeout=_CLOSE_TIMEOUT)
                 except Exception:  # noqa: BLE001
                     pass
 
@@ -149,19 +180,29 @@ async def _rw_unlocked(
     return b""
 
 
-async def _rw(host: str, port: int, payload: bytes, read_bytes: int, timeout: float) -> bytes:
+async def _rw(
+    host: str,
+    port: int,
+    payload: bytes,
+    read_bytes: int,
+    timeout: float,
+    retries: int = _COMMAND_ATTEMPTS - 1,
+) -> bytes:
     """Serialize a single frame with every other operation on this bulb."""
+    resources = _loop_resources()
     async with _device_lock(host, port):
-        async with _CONNECTION_LIMIT:
-            return await _rw_unlocked(host, port, payload, read_bytes, timeout)
+        slots = resources.query_slots if read_bytes else resources.command_slots
+        async with slots:
+            return await _rw_unlocked(host, port, payload, read_bytes, timeout, retries)
 
 
 async def _send_color_and_power(
     host: str, color_payload: bytes, port: int, timeout: float
 ) -> None:
     """Keep the color + power sequence atomic relative to polling and other calls."""
+    resources = _loop_resources()
     async with _device_lock(host, port):
-        async with _CONNECTION_LIMIT:
+        async with resources.command_slots:
             await _rw_unlocked(host, port, color_payload, 0, timeout)
             await _rw_unlocked(host, port, power_frame(True), 0, timeout)
 
@@ -196,6 +237,11 @@ async def async_send_brightness(host: str, level: int, port: int = 5577, timeout
     await _rw(host, port, brightness_frame(level), 0, timeout)
 
 
-async def async_query_state(host: str, port: int = 5577, timeout: float = 3.0) -> BulbState | None:
-    resp = await _rw(host, port, query_frame(), 14, timeout)
+async def async_query_state(
+    host: str,
+    port: int = 5577,
+    timeout: float = 3.0,
+    retries: int = _COMMAND_ATTEMPTS - 1,
+) -> BulbState | None:
+    resp = await _rw(host, port, query_frame(), 14, timeout, retries)
     return parse_state(resp)

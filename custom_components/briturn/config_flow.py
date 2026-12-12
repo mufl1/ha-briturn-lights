@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-from ipaddress import ip_address, ip_network
 from typing import Any
 
 import voluptuous as vol
@@ -14,6 +13,7 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
 
 from .const import CONF_HOSTS, DEFAULT_NAME, DOMAIN
+from .discovery import get_scan_candidates
 from .protocol import async_query_state
 
 
@@ -134,21 +134,7 @@ class BriturnConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_discover_hosts(self) -> list[str]:
         """Probe manageable IPv4 LANs for devices speaking Zengge on port 5577."""
         adapters = await network.async_get_adapters(self.hass)
-        candidates: set[str] = set()
-        for adapter in adapters:
-            if not adapter["enabled"]:
-                continue
-            for info in adapter["ipv4"]:
-                try:
-                    interface = ip_network(
-                        f"{info['address']}/{info['network_prefix']}", strict=False
-                    )
-                    address = ip_address(info["address"])
-                except (KeyError, ValueError):
-                    continue
-                if not address.is_private or interface.num_addresses > 1024:
-                    continue
-                candidates.update(str(ip) for ip in interface.hosts() if ip != address)
+        candidates = get_scan_candidates(adapters)
 
         semaphore = asyncio.Semaphore(48)
 
@@ -156,13 +142,19 @@ class BriturnConfigFlow(ConfigFlow, domain=DOMAIN):
             async with semaphore:
                 try:
                     # The first connection may include ARP neighbor resolution.
-                    return host if await async_query_state(host, timeout=1.5) else None
+                    # The whole scan already performs a second pass for misses.
+                    # Avoid multiplying that retry inside every individual probe.
+                    return (
+                        host
+                        if await async_query_state(host, timeout=1.5, retries=0)
+                        else None
+                    )
                 except (OSError, TimeoutError):
                     return None
 
-        first_pass = await asyncio.gather(*(probe(host) for host in sorted(candidates)))
+        first_pass = await asyncio.gather(*(probe(host) for host in candidates))
         found = {host for host in first_pass if host is not None}
-        missed = candidates - found
+        missed = set(candidates) - found
         if missed:
             # Retry once: the first probe can time out while ARP resolves a cold host.
             retry_results = await asyncio.gather(*(probe(host) for host in sorted(missed)))

@@ -4,6 +4,14 @@ Notable changes are recorded here for each published release.
 
 ## Unreleased
 
+## 0.1.6
+
+- Preserve the exact requested brightness when converting dual-white color channels.
+- Run LAN discovery probes once per pass to avoid redundant timeouts while retaining the second discovery pass.
+- Keep query traffic parallel during discovery while limiting concurrent bulb commands.
+- Reject malformed state frames with unsupported mode flags and bound TCP close waits.
+- Add automated tests for color conversion, discovery filtering, protocol frames, retries, and concurrency.
+
 ## 0.1.5
 
 - Limit concurrent TCP traffic to the bulbs and retry transient command timeouts once.

@@ -20,6 +20,14 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .color import (
+    MAX_KELVIN,
+    MIN_KELVIN,
+    kelvin_to_ww_cw as _kelvin_to_ww_cw,
+    scale_rgb as _scale_rgb,
+    unscale_rgb as _unscale_rgb,
+    ww_cw_to_kelvin as _ww_cw_to_kelvin,
+)
 from .const import CONF_HOSTS, DOMAIN
 from .protocol import (
     async_query_state,
@@ -31,40 +39,6 @@ from .protocol import (
 _LOGGER = logging.getLogger(__name__)
 
 SCAN_INTERVAL = timedelta(seconds=30)
-
-MIN_KELVIN = 2700
-MAX_KELVIN = 6500
-
-
-def _kelvin_to_ww_cw(kelvin: int, brightness: int) -> tuple[int, int]:
-    k = max(MIN_KELVIN, min(MAX_KELVIN, int(kelvin)))
-    cool_ratio = (k - MIN_KELVIN) / (MAX_KELVIN - MIN_KELVIN)
-    warm_ratio = 1 - cool_ratio
-    b = max(0, min(255, int(brightness)))
-    return int(round(b * warm_ratio)), int(round(b * cool_ratio))
-
-
-def _ww_cw_to_kelvin(ww: int, cw: int) -> int:
-    total = ww + cw
-    if total <= 0:
-        return (MIN_KELVIN + MAX_KELVIN) // 2
-    cool_ratio = cw / total
-    return int(round(MIN_KELVIN + cool_ratio * (MAX_KELVIN - MIN_KELVIN)))
-
-
-def _scale_rgb(rgb: tuple[int, int, int], brightness: int) -> tuple[int, int, int]:
-    b = max(0, min(255, int(brightness))) / 255.0
-    return tuple(int(round(max(0, min(255, c)) * b)) for c in rgb)  # type: ignore[return-value]
-
-
-def _unscale_rgb(rgb: tuple[int, int, int], brightness: int) -> tuple[int, int, int]:
-    """Recover the unscaled color from the RGB values returned by the bulb."""
-    if brightness <= 0:
-        return (0, 0, 0)
-    return tuple(
-        max(0, min(255, int(round(channel * 255 / brightness))))
-        for channel in rgb
-    )  # type: ignore[return-value]
 
 
 async def async_setup_entry(
