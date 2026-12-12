@@ -111,6 +111,7 @@ class BriturnLight(LightEntity):
         self._attr_color_temp_kelvin = (MIN_KELVIN + MAX_KELVIN) // 2
         self._attr_available = False
         self._optimistic_state_until = 0.0
+        self._target_brightness: int | None = None
         self._unscaled_rgb: tuple[int, int, int] = (255, 255, 255)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, host if multi_bulb_entry else entry_id)},
@@ -120,7 +121,12 @@ class BriturnLight(LightEntity):
         )
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        brightness = int(kwargs.get(ATTR_BRIGHTNESS, self._attr_brightness or 255))
+        brightness = int(
+            kwargs.get(
+                ATTR_BRIGHTNESS,
+                self._target_brightness or self._attr_brightness or 255,
+            )
+        )
         rgb = kwargs.get(ATTR_RGB_COLOR)
         kelvin = kwargs.get(ATTR_COLOR_TEMP_KELVIN)
 
@@ -151,6 +157,7 @@ class BriturnLight(LightEntity):
                     await async_send_cct_and_power(self._host, ww, cw)
 
             self._attr_brightness = brightness
+            self._target_brightness = brightness
             self._attr_is_on = True
             self._attr_available = True
             self._optimistic_state_until = monotonic() + 1.0
@@ -166,6 +173,8 @@ class BriturnLight(LightEntity):
     async def async_turn_off(self, **kwargs: Any) -> None:
         try:
             await async_send_power(self._host, False)
+            if self._target_brightness is None:
+                self._target_brightness = self._attr_brightness or 255
             self._attr_is_on = False
             self._attr_available = True
             self._optimistic_state_until = monotonic() + 1.0
@@ -198,7 +207,16 @@ class BriturnLight(LightEntity):
 
         self._attr_available = True
         self._attr_is_on = state.is_on
-        self._attr_brightness = state.brightness
+        if self._target_brightness is None:
+            self._target_brightness = state.brightness or (255 if state.is_on else 0)
+        elif abs(state.brightness - self._target_brightness) > max(
+            5, round(self._target_brightness * 0.03)
+        ):
+            # Device replies can quantize a just-commanded value slightly low.
+            # Keep that rounding from compounding on later color changes, but
+            # still accept a meaningful brightness change made in the vendor app.
+            self._target_brightness = state.brightness
+        self._attr_brightness = self._target_brightness
         if state.is_rgb_mode:
             self._attr_color_mode = ColorMode.RGB
             if state.brightness > 0:
