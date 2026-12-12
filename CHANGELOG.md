@@ -8,3 +8,8 @@ Notable changes are recorded here for each published release.
 - Added multi-select setup so several discovered bulbs can be configured at once.
 - Added manual IP setup, per-bulb entities, Italian translations, and brand icons.
 - Prepared HACS and Home Assistant manifest validation workflows.
+
+## 0.1.1
+
+- Serialize per-bulb commands and state polls to prevent overlapping TCP operations.
+- Include exception types in command failure logs to make timeouts diagnosable.

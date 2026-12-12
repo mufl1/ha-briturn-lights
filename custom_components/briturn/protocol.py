@@ -8,6 +8,16 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
+_DEVICE_LOCKS: dict[tuple[str, int], asyncio.Lock] = {}
+
+
+def _device_lock(host: str, port: int) -> asyncio.Lock:
+    """Return the per-device lock shared by commands and state queries."""
+    key = (host, port)
+    if key not in _DEVICE_LOCKS:
+        _DEVICE_LOCKS[key] = asyncio.Lock()
+    return _DEVICE_LOCKS[key]
+
 MASK_RGB_ONLY = 0xF0
 MASK_WHITE_ONLY = 0x0F
 MODE_FLAG_RGB = 0xF0
@@ -88,7 +98,10 @@ def parse_state(resp: bytes) -> BulbState | None:
     )
 
 
-async def _rw(host: str, port: int, payload: bytes, read_bytes: int, timeout: float) -> bytes:
+async def _rw_unlocked(
+    host: str, port: int, payload: bytes, read_bytes: int, timeout: float
+) -> bytes:
+    """Send one protocol frame. Caller must hold the device lock."""
     reader, writer = await asyncio.wait_for(
         asyncio.open_connection(host, port), timeout=timeout
     )
@@ -109,6 +122,21 @@ async def _rw(host: str, port: int, payload: bytes, read_bytes: int, timeout: fl
             pass
 
 
+async def _rw(host: str, port: int, payload: bytes, read_bytes: int, timeout: float) -> bytes:
+    """Serialize a single frame with every other operation on this bulb."""
+    async with _device_lock(host, port):
+        return await _rw_unlocked(host, port, payload, read_bytes, timeout)
+
+
+async def _send_color_and_power(
+    host: str, color_payload: bytes, port: int, timeout: float
+) -> None:
+    """Keep the color + power sequence atomic relative to polling and other calls."""
+    async with _device_lock(host, port):
+        await _rw_unlocked(host, port, color_payload, 0, timeout)
+        await _rw_unlocked(host, port, power_frame(True), 0, timeout)
+
+
 async def async_send_power(host: str, on: bool, port: int = 5577, timeout: float = 3.0) -> None:
     await _rw(host, port, power_frame(on), 0, timeout)
 
@@ -119,6 +147,20 @@ async def async_send_rgb(host: str, r: int, g: int, b: int, port: int = 5577, ti
 
 async def async_send_cct(host: str, ww: int, cw: int, port: int = 5577, timeout: float = 3.0) -> None:
     await _rw(host, port, cct_frame(ww, cw), 0, timeout)
+
+
+async def async_send_rgb_and_power(
+    host: str, r: int, g: int, b: int, port: int = 5577, timeout: float = 3.0
+) -> None:
+    """Set RGB and power without allowing a state poll between the frames."""
+    await _send_color_and_power(host, rgb_frame(r, g, b), port, timeout)
+
+
+async def async_send_cct_and_power(
+    host: str, ww: int, cw: int, port: int = 5577, timeout: float = 3.0
+) -> None:
+    """Set color temperature and power without an interleaved state poll."""
+    await _send_color_and_power(host, cct_frame(ww, cw), port, timeout)
 
 
 async def async_send_brightness(host: str, level: int, port: int = 5577, timeout: float = 3.0) -> None:

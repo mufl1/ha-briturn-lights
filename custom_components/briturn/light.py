@@ -21,9 +21,9 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import CONF_HOSTS, DOMAIN
 from .protocol import (
     async_query_state,
-    async_send_cct,
+    async_send_cct_and_power,
     async_send_power,
-    async_send_rgb,
+    async_send_rgb_and_power,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -117,29 +117,37 @@ class BriturnLight(LightEntity):
                 self._unscaled_rgb = tuple(int(c) for c in rgb)  # type: ignore[assignment]
                 self._attr_rgb_color = self._unscaled_rgb
                 self._attr_color_mode = ColorMode.RGB
-                await async_send_rgb(self._host, *_scale_rgb(self._unscaled_rgb, brightness))
+                await async_send_rgb_and_power(
+                    self._host, *_scale_rgb(self._unscaled_rgb, brightness)
+                )
             elif kelvin is not None:
                 self._attr_color_temp_kelvin = int(kelvin)
                 self._attr_color_mode = ColorMode.COLOR_TEMP
                 ww, cw = _kelvin_to_ww_cw(self._attr_color_temp_kelvin, brightness)
-                await async_send_cct(self._host, ww, cw)
+                await async_send_cct_and_power(self._host, ww, cw)
             else:
                 # No color specified — re-issue current color at the new brightness.
                 if self._attr_color_mode == ColorMode.RGB:
-                    await async_send_rgb(self._host, *_scale_rgb(self._unscaled_rgb, brightness))
+                    await async_send_rgb_and_power(
+                        self._host, *_scale_rgb(self._unscaled_rgb, brightness)
+                    )
                 else:
                     ww, cw = _kelvin_to_ww_cw(
                         self._attr_color_temp_kelvin or (MIN_KELVIN + MAX_KELVIN) // 2,
                         brightness,
                     )
-                    await async_send_cct(self._host, ww, cw)
+                    await async_send_cct_and_power(self._host, ww, cw)
 
-            await async_send_power(self._host, True)
             self._attr_brightness = brightness
             self._attr_is_on = True
             self._attr_available = True
         except (OSError, TimeoutError) as err:
-            _LOGGER.warning("briturn %s turn_on failed: %s", self._host, err)
+            _LOGGER.warning(
+                "briturn %s turn_on failed (%s): %s",
+                self._host,
+                type(err).__name__,
+                err,
+            )
             self._attr_available = False
 
     async def async_turn_off(self, **kwargs: Any) -> None:
@@ -148,7 +156,12 @@ class BriturnLight(LightEntity):
             self._attr_is_on = False
             self._attr_available = True
         except (OSError, TimeoutError) as err:
-            _LOGGER.warning("briturn %s turn_off failed: %s", self._host, err)
+            _LOGGER.warning(
+                "briturn %s turn_off failed (%s): %s",
+                self._host,
+                type(err).__name__,
+                err,
+            )
             self._attr_available = False
 
     async def async_update(self) -> None:
