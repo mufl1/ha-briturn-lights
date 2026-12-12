@@ -56,6 +56,16 @@ def _scale_rgb(rgb: tuple[int, int, int], brightness: int) -> tuple[int, int, in
     return tuple(int(round(max(0, min(255, c)) * b)) for c in rgb)  # type: ignore[return-value]
 
 
+def _unscale_rgb(rgb: tuple[int, int, int], brightness: int) -> tuple[int, int, int]:
+    """Recover the unscaled color from the RGB values returned by the bulb."""
+    if brightness <= 0:
+        return (0, 0, 0)
+    return tuple(
+        max(0, min(255, int(round(channel * 255 / brightness))))
+        for channel in rgb
+    )  # type: ignore[return-value]
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -188,13 +198,12 @@ class BriturnLight(LightEntity):
 
         self._attr_available = True
         self._attr_is_on = state.is_on
-        if state.brightness:
-            self._attr_brightness = state.brightness
+        self._attr_brightness = state.brightness
         if state.is_rgb_mode:
             self._attr_color_mode = ColorMode.RGB
-            self._attr_rgb_color = state.rgb
-            if any(state.rgb):
-                self._unscaled_rgb = state.rgb
+            if state.brightness > 0:
+                self._unscaled_rgb = _unscale_rgb(state.rgb, state.brightness)
+            self._attr_rgb_color = self._unscaled_rgb
         else:
             self._attr_color_mode = ColorMode.COLOR_TEMP
             self._attr_color_temp_kelvin = _ww_cw_to_kelvin(state.ww, state.cw)

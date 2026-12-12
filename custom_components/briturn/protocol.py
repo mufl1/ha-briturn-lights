@@ -85,9 +85,10 @@ def parse_state(resp: bytes) -> BulbState | None:
     if is_rgb_mode:
         brightness = max(r, g, b)
     else:
-        brightness = max(ww, cw)
-    if is_on and brightness == 0:
-        brightness = 255
+        # WW and CW together make the requested white brightness. Taking only
+        # the stronger channel incorrectly halves brightness near the middle
+        # of the color-temperature range.
+        brightness = min(255, ww + cw)
     return BulbState(
         is_on=is_on,
         brightness=brightness,

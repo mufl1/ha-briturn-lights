@@ -9,6 +9,11 @@ Notable changes are recorded here for each published release.
 - Added manual IP setup, per-bulb entities, Italian translations, and brand icons.
 - Prepared HACS and Home Assistant manifest validation workflows.
 
+## 0.1.3
+
+- Prevent repeated RGB brightness scaling when reading bulb state.
+- Preserve white brightness across color-temperature changes by combining WW and CW channel levels.
+
 ## 0.1.2
 
 - Keep freshly commanded state briefly to prevent Home Assistant's immediate post-command poll from reverting it to stale device data.
