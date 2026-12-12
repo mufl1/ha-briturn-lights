@@ -16,6 +16,7 @@ from homeassistant.components.light import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -163,12 +164,15 @@ class BriturnLight(LightEntity):
             self._optimistic_state_until = monotonic() + 1.0
         except (OSError, TimeoutError) as err:
             _LOGGER.warning(
-                "briturn %s turn_on failed (%s): %s",
+                "briturn %s turn_on failed after protocol retries (%s): %s",
                 self._host,
                 type(err).__name__,
                 err,
             )
             self._attr_available = False
+            raise HomeAssistantError(
+                f"Unable to send the command to Briturn bulb {self._host}"
+            ) from err
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         try:
@@ -180,12 +184,15 @@ class BriturnLight(LightEntity):
             self._optimistic_state_until = monotonic() + 1.0
         except (OSError, TimeoutError) as err:
             _LOGGER.warning(
-                "briturn %s turn_off failed (%s): %s",
+                "briturn %s turn_off failed after protocol retries (%s): %s",
                 self._host,
                 type(err).__name__,
                 err,
             )
             self._attr_available = False
+            raise HomeAssistantError(
+                f"Unable to send the command to Briturn bulb {self._host}"
+            ) from err
 
     async def async_update(self) -> None:
         # HA refreshes polled entities immediately after a service call. Briturn

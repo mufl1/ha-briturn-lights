@@ -4,10 +4,10 @@ Notable changes are recorded here for each published release.
 
 ## Unreleased
 
-- Added local IPv4 network discovery with a retry pass for slow bulbs.
-- Added multi-select setup so several discovered bulbs can be configured at once.
-- Added manual IP setup, per-bulb entities, Italian translations, and brand icons.
-- Prepared HACS and Home Assistant manifest validation workflows.
+## 0.1.5
+
+- Limit concurrent TCP traffic to the bulbs and retry transient command timeouts once.
+- Surface failed bulb commands so partial group changes are visible in Home Assistant.
 
 ## 0.1.4
 
@@ -26,3 +26,7 @@ Notable changes are recorded here for each published release.
 
 - Serialize per-bulb commands and state polls to prevent overlapping TCP operations.
 - Include exception types in command failure logs to make timeouts diagnosable.
+- Add local IPv4 network discovery with a retry pass for slow bulbs.
+- Add multi-select setup so several discovered bulbs can be configured at once.
+- Add manual IP setup, per-bulb entities, Italian translations, and brand icons.
+- Prepare HACS and Home Assistant manifest validation workflows.

@@ -7,8 +7,13 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+import logging
 
 _DEVICE_LOCKS: dict[tuple[str, int], asyncio.Lock] = {}
+_CONNECTION_LIMIT = asyncio.Semaphore(2)
+_COMMAND_ATTEMPTS = 2
+_RETRY_DELAY = 0.15
+_LOGGER = logging.getLogger(__name__)
 
 
 def _device_lock(host: str, port: int) -> asyncio.Lock:
@@ -102,31 +107,53 @@ def parse_state(resp: bytes) -> BulbState | None:
 async def _rw_unlocked(
     host: str, port: int, payload: bytes, read_bytes: int, timeout: float
 ) -> bytes:
-    """Send one protocol frame. Caller must hold the device lock."""
-    reader, writer = await asyncio.wait_for(
-        asyncio.open_connection(host, port), timeout=timeout
-    )
-    try:
-        writer.write(payload)
-        await writer.drain()
-        if read_bytes <= 0:
-            return b""
+    """Send one frame with a retry. Caller must hold the device lock."""
+    for attempt in range(_COMMAND_ATTEMPTS):
+        writer: asyncio.StreamWriter | None = None
         try:
+            reader, writer = await asyncio.wait_for(
+                asyncio.open_connection(host, port), timeout=timeout
+            )
+            writer.write(payload)
+            await asyncio.wait_for(writer.drain(), timeout=timeout)
+            if read_bytes <= 0:
+                return b""
             return await asyncio.wait_for(reader.readexactly(read_bytes), timeout=timeout)
         except asyncio.IncompleteReadError as err:
-            return err.partial
-    finally:
-        writer.close()
-        try:
-            await writer.wait_closed()
-        except Exception:  # noqa: BLE001
-            pass
+            if attempt + 1 == _COMMAND_ATTEMPTS:
+                return err.partial
+            _LOGGER.debug(
+                "Briturn %s returned a partial response; retrying (%s/%s)",
+                host,
+                attempt + 1,
+                _COMMAND_ATTEMPTS,
+            )
+        except (OSError, TimeoutError):
+            if attempt + 1 == _COMMAND_ATTEMPTS:
+                raise
+            _LOGGER.debug(
+                "Briturn %s command timed out or disconnected; retrying (%s/%s)",
+                host,
+                attempt + 1,
+                _COMMAND_ATTEMPTS,
+            )
+        finally:
+            if writer is not None:
+                writer.close()
+                try:
+                    await writer.wait_closed()
+                except Exception:  # noqa: BLE001
+                    pass
+
+        await asyncio.sleep(_RETRY_DELAY * (attempt + 1))
+    return b""
 
 
 async def _rw(host: str, port: int, payload: bytes, read_bytes: int, timeout: float) -> bytes:
     """Serialize a single frame with every other operation on this bulb."""
     async with _device_lock(host, port):
-        return await _rw_unlocked(host, port, payload, read_bytes, timeout)
+        async with _CONNECTION_LIMIT:
+            return await _rw_unlocked(host, port, payload, read_bytes, timeout)
 
 
 async def _send_color_and_power(
@@ -134,8 +161,9 @@ async def _send_color_and_power(
 ) -> None:
     """Keep the color + power sequence atomic relative to polling and other calls."""
     async with _device_lock(host, port):
-        await _rw_unlocked(host, port, color_payload, 0, timeout)
-        await _rw_unlocked(host, port, power_frame(True), 0, timeout)
+        async with _CONNECTION_LIMIT:
+            await _rw_unlocked(host, port, color_payload, 0, timeout)
+            await _rw_unlocked(host, port, power_frame(True), 0, timeout)
 
 
 async def async_send_power(host: str, on: bool, port: int = 5577, timeout: float = 3.0) -> None:
