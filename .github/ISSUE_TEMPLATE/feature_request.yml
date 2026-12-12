@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement to Briturn Wi-Fi Lights
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the outcome you want and why it would be useful.
+    validations:
+      required: true
+  - type: textarea
+    id: app_behavior
+    attributes:
+      label: Briturn app behavior
+      description: If this feature exists in the official app, describe or link to it.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context

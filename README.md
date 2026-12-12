@@ -1,53 +1,58 @@
 # Briturn Wi-Fi Lights
 
-A community Home Assistant integration for compatible Briturn Wi-Fi bulbs. Discover bulbs on your local network, add several in one setup flow, and control them directly over LAN.
+[![Latest release](https://img.shields.io/github/v/release/mufl1/ha-briturn-lights?display_name=tag&sort=semver)](https://github.com/mufl1/ha-briturn-lights/releases)
+[![Hassfest](https://github.com/mufl1/ha-briturn-lights/actions/workflows/hassfest.yaml/badge.svg?branch=main)](https://github.com/mufl1/ha-briturn-lights/actions/workflows/hassfest.yaml)
+[![HACS validation](https://github.com/mufl1/ha-briturn-lights/actions/workflows/validate-hacs.yaml/badge.svg?branch=main)](https://github.com/mufl1/ha-briturn-lights/actions/workflows/validate-hacs.yaml)
+[![HACS custom repository](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.dev/docs/faq/custom_repositories/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Local Home Assistant integration for discovering and controlling compatible Briturn Wi-Fi bulbs.**
+
+[Italiano](README.it.md)
 
 ![Briturn Wi-Fi Lights icon](custom_components/briturn/brand/icon.png)
 
-## What it does
+## Features
 
-- Scans Home Assistant's enabled local IPv4 networks for compatible bulbs.
-- Lets you select and add multiple discovered bulbs in one step, or configure a bulb by IP address.
-- Controls power, brightness, RGB color, and mixed warm/cool white color temperature.
-- Communicates locally over TCP port `5577`; bulb control does not use a cloud service.
+- Discover compatible bulbs on enabled local IPv4 networks.
+- Select and add multiple discovered bulbs in one setup flow, or add one by IP address.
+- Control power, brightness, RGB color, and warm/cool white color temperature.
+- Send commands directly over the local network; no cloud account is used by this integration.
+- Limit concurrent bulb connections and retry a transient command timeout once.
 
-## Compatibility and requirements
+## Compatibility
 
-Tested with the Briturn Wi-Fi Smart Bulb (Amazon AU B0F13RLQRM), model byte `0x35` (RGB + warm white + cool white). Other Briturn, Surplife, or Zengge-family bulbs may work when they respond to the Zengge 2014 protocol query on TCP port `5577`.
+Requires Home Assistant **2024.1.0** or newer. Tested with the **Briturn Wi-Fi Smart Bulb** (Amazon AU **B0F13RLQRM**, model byte `0x35`, RGB + warm white + cool white) on Home Assistant **2026.12**. Other Briturn, Surplife, or Zengge-family bulbs may work if they support the Zengge 2014 protocol on TCP port `5577`.
 
-Pair bulbs to Wi-Fi first with the Briturn or Surplife mobile app. The integration does not provision Wi-Fi. Home Assistant must be able to reach the bulbs on the LAN. Guest Wi-Fi, client isolation, VLAN rules, or firewall settings can prevent discovery and control.
+Pair bulbs with the Briturn or Surplife mobile app before adding them to Home Assistant. This integration does not provision Wi-Fi. Home Assistant must be able to reach each bulb on the LAN. Guest Wi-Fi, client isolation, VLAN rules, or firewall settings can block discovery or control.
 
-## Install with HACS
+## Installation with HACS
 
-This is a custom HACS repository. In HACS, open **Integrations → ⋮ → Custom repositories**, add `https://github.com/mufl1/ha-briturn-lights`, and choose **Integration**. Install **Briturn Wi-Fi Lights**, then restart Home Assistant.
+This project is distributed as a **custom HACS repository**:
 
-## Install manually
+1. In HACS, open **Integrations** and select **⋮ → Custom repositories**.
+2. Add `https://github.com/mufl1/ha-briturn-lights` and choose **Integration**.
+3. Install **Briturn Wi-Fi Lights** and restart Home Assistant.
+4. Open **Settings → Devices & services → Add integration** and search for **Briturn Wi-Fi Lights**.
 
-Copy the `custom_components/briturn/` directory into your Home Assistant `config/custom_components/` directory, then restart Home Assistant.
+## Manual installation
 
-## Add bulbs
+Copy `custom_components/briturn/` into `config/custom_components/briturn/` and restart Home Assistant. Then add the integration from **Settings → Devices & services**.
 
-1. Open **Settings → Devices & services → Add integration**.
-2. Search for **Briturn Wi-Fi Lights**.
-3. Choose **Scan the local network** or enter a bulb's IP address manually.
-4. In the scan results, select the bulbs to add and submit once.
+## Setup
 
-The scan checks enabled local IPv4 networks up to 1,024 addresses per network. Larger subnets and bulbs on a different VLAN should be added by IP address. Reserving each bulb's IP in your router is recommended so its address remains stable.
+Choose **Scan the local network** to find bulbs, select the devices you want, and submit once. You can also choose **Enter IP address manually**.
 
-## Troubleshooting
+The scan checks enabled local IPv4 networks with up to 1,024 addresses. For larger subnets or bulbs on another VLAN, use manual setup. Reserving each bulb's IP address in the router is recommended.
 
-See [Troubleshooting](docs/troubleshooting.md) for discovery, connection, and color tips.
+## Troubleshooting and support
 
-## Development
+See the [troubleshooting guide](docs/troubleshooting.md) first. For help, open a [bug report](https://github.com/mufl1/ha-briturn-lights/issues/new?template=bug_report.yml) or a [compatibility report](https://github.com/mufl1/ha-briturn-lights/issues/new?template=compatibility_report.yml). Remove credentials, Wi-Fi details, and unrelated personal information from logs before posting.
 
-See [Contributing](CONTRIBUTING.md). GitHub Actions validate the HACS repository metadata and Home Assistant integration manifest on pushes and pull requests.
+## Contributing
 
-## Credits
+Pull requests and reports for additional bulb variants are welcome. Read [Contributing](CONTRIBUTING.md) before opening a change.
 
-- [vikstrous/zengge-lightcontrol](https://github.com/vikstrous/zengge-lightcontrol) — Zengge 2014 protocol reference.
-- [Danielhiversen/flux_led](https://github.com/Danielhiversen/flux_led) — support for Zengge/Magic Home protocol variants.
-- [rdircio/briturnplug](https://github.com/rdircio/briturnplug) — Briturn device protocol reference.
+## Credits and license
 
-## License
-
-This project is distributed under the [MIT License](LICENSE). The license notice and upstream attributions are retained.
+Protocol references and attribution are listed in the [MIT license](LICENSE). This project retains the applicable upstream copyright notices.

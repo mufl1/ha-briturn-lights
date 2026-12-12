@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup and troubleshooting
+    url: https://github.com/mufl1/ha-briturn-lights/blob/main/docs/troubleshooting.md
+    about: Check the troubleshooting guide before reporting a problem.

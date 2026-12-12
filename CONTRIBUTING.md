@@ -14,6 +14,12 @@ Check the README and [troubleshooting guide](docs/troubleshooting.md). For disco
 - Run Python compilation and JSON parsing locally when applicable. GitHub Actions run HACS validation and Home Assistant `hassfest` checks for pushes and pull requests.
 - Describe the behavior change and how it was verified.
 
+## Releases
+
+- Keep `custom_components/briturn/manifest.json`, the changelog, and the Git tag on the same semantic version (for example, `0.1.6`).
+- Push the version tag after the change is merged to `main`. The release workflow creates a GitHub release with generated notes.
+- HACS installs the integration from the tagged repository source; a separate ZIP asset is not required.
+
 ## Compatibility reports
 
 When reporting a new bulb variant, include its exact product/model name, protocol model byte if known, and which controls work. Do not post Wi-Fi credentials or unique device secrets.
