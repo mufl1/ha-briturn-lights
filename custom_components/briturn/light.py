@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import logging
+from time import monotonic
 from typing import Any
 
 from homeassistant.components.light import (
@@ -99,6 +100,7 @@ class BriturnLight(LightEntity):
         self._attr_rgb_color = (255, 255, 255)
         self._attr_color_temp_kelvin = (MIN_KELVIN + MAX_KELVIN) // 2
         self._attr_available = False
+        self._optimistic_state_until = 0.0
         self._unscaled_rgb: tuple[int, int, int] = (255, 255, 255)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, host if multi_bulb_entry else entry_id)},
@@ -141,6 +143,7 @@ class BriturnLight(LightEntity):
             self._attr_brightness = brightness
             self._attr_is_on = True
             self._attr_available = True
+            self._optimistic_state_until = monotonic() + 1.0
         except (OSError, TimeoutError) as err:
             _LOGGER.warning(
                 "briturn %s turn_on failed (%s): %s",
@@ -155,6 +158,7 @@ class BriturnLight(LightEntity):
             await async_send_power(self._host, False)
             self._attr_is_on = False
             self._attr_available = True
+            self._optimistic_state_until = monotonic() + 1.0
         except (OSError, TimeoutError) as err:
             _LOGGER.warning(
                 "briturn %s turn_off failed (%s): %s",
@@ -165,6 +169,12 @@ class BriturnLight(LightEntity):
             self._attr_available = False
 
     async def async_update(self) -> None:
+        # HA refreshes polled entities immediately after a service call. Briturn
+        # does not acknowledge write frames, so an immediate query can return
+        # the previous state and overwrite the state we just commanded.
+        if monotonic() < self._optimistic_state_until:
+            return
+
         try:
             state = await async_query_state(self._host)
         except (OSError, TimeoutError) as err:

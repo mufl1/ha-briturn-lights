@@ -9,6 +9,10 @@ Notable changes are recorded here for each published release.
 - Added manual IP setup, per-bulb entities, Italian translations, and brand icons.
 - Prepared HACS and Home Assistant manifest validation workflows.
 
+## 0.1.2
+
+- Keep freshly commanded state briefly to prevent Home Assistant's immediate post-command poll from reverting it to stale device data.
+
 ## 0.1.1
 
 - Serialize per-bulb commands and state polls to prevent overlapping TCP operations.
