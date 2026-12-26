@@ -4,6 +4,12 @@ Notable changes are recorded here for each published release.
 
 ## Unreleased
 
+- Learn each bulb's MAC address and follow it automatically when the router assigns a new IP, keeping the same entity and device.
+- Recognize known bulbs on a new IP during a network scan or manual setup instead of adding them again.
+- Mark a bulb unavailable when another configured bulb answers at its old IP.
+- Add **Reconfigure** to change a bulb's IP address manually.
+- Allow deleting a single bulb from an entry that contains several.
+
 ## 0.1.6
 
 - Preserve the exact requested brightness when converting dual-white color channels.

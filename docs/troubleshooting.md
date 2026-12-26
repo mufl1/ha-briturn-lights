@@ -11,7 +11,15 @@
 
 The bulb must be reachable from Home Assistant on TCP port `5577`. Check router firewall rules and VLAN ACLs. The integration controls bulbs on the LAN and does not connect through the vendor cloud.
 
-If adding manually, enter the bulb's current IPv4 address. If the address changes later, update the integration entry or reserve the address in the router.
+If adding manually, enter the bulb's current IPv4 address.
+
+## A bulb went offline after its IP address changed
+
+The integration learns each bulb's MAC address while the bulb is online, then uses Home Assistant's DHCP discovery to follow it to a new IP. The entity keeps its ID and name, so a name such as "Light 100" may no longer match the IP. Running **Scan the local network** also updates known bulbs.
+
+This needs Home Assistant on Linux with direct access to the bulbs' LAN. It does not work across VLANs, in a container without host networking, behind a repeater that hides MAC addresses, or for a bulb that has not been online since this feature was installed. In those cases, open the integration entry's menu, choose **Reconfigure**, and enter the new IP.
+
+Reserving each bulb's address in the router avoids the problem altogether.
 
 ## Only some bulbs are discovered
 

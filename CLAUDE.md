@@ -19,7 +19,7 @@ There is no build step or configured linter. `hassfest` and HACS validation run 
 
 ## Architecture
 
-**Pure vs. HA-dependent modules.** `protocol.py`, `color.py` and `discovery.py` must import neither `homeassistant` nor sibling modules (no relative imports): `tests/module_loader.py` loads each one standalone by file path. `light.py`, `config_flow.py` and `__init__.py` depend on Home Assistant and have no automated tests, so put testable logic in the pure modules.
+**Pure vs. HA-dependent modules.** `protocol.py`, `color.py`, `discovery.py` and `bulbs.py` must import neither `homeassistant` nor sibling modules (no relative imports): `tests/module_loader.py` loads each one standalone by file path. `light.py`, `config_flow.py` and `__init__.py` depend on Home Assistant and have no automated tests, so put testable logic in the pure modules.
 
 **Protocol (`protocol.py`).** Each frame opens its own TCP connection and ends in a sum-of-bytes checksum. The bulb does not acknowledge writes; only the state query gets a (14-byte) reply.
 - A per-device lock covers both commands and polls. Color + power-on is two frames sent under one lock acquisition, so a poll cannot land between them; use the `*_and_power` helpers for this.
@@ -33,7 +33,12 @@ There is no build step or configured linter. `hassfest` and HACS validation run 
 - White brightness is `ww + cw`, not the maximum; `kelvin_to_ww_cw` derives one channel from the other so the sum is exact.
 - Failed commands raise `HomeAssistantError`; failed polls only mark the entity unavailable.
 
-**Two config entry shapes.** Manual setup stores `host` (one bulb); scan setup stores `hosts` (several bulbs in one entry). They use different entity unique IDs and device identifiers (`entry_id` alone vs. including the host). Changing either breaks existing installations. Code that reads entries must handle both shapes, as `_configured_hosts()` does. There is no options or reconfigure flow.
+**Two config entry shapes.** Manual setup stores `host` (one bulb); scan setup stores `hosts` (several bulbs in one entry). They use different entity unique IDs and device identifiers (`entry_id` alone vs. including the host). Changing either breaks existing installations. Code that reads entries must handle both shapes, as `_configured_hosts()` does.
+
+**Bulb identity vs. address (`bulbs.py`).** The IP in `host`/`hosts` is a stable key, not necessarily where the bulb is. `addresses` in the entry data overrides the current IP per key and `macs` holds learned MACs; always resolve through `bulb_address()`. Entities read `entry.data` live, so an address change needs no reload.
+- MACs are learned from `/proc/net/arp` after a successful poll. `async_step_dhcp`, scan and manual setup then move a known bulb instead of adding it again.
+- The manifest has two DHCP matchers on purpose: `registered_devices`, and the vendor prefix for when another integration (e.g. the router's) owns the device with that MAC.
+- A new bulb on an IP that is already a moved bulb's key gets a suffixed key (`<ip>-2`).
 
 ## Conventions
 

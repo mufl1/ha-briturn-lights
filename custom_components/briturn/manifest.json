@@ -11,6 +11,14 @@
   "dependencies": [
     "network"
   ],
+  "dhcp": [
+    {
+      "registered_devices": true
+    },
+    {
+      "macaddress": "0865F0*"
+    }
+  ],
   "documentation": "https://github.com/mufl1/ha-briturn-lights",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/mufl1/ha-briturn-lights/issues",
