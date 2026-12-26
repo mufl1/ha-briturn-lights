@@ -131,7 +131,7 @@ class BriturnLight(LightEntity):
             # Lets Home Assistant's DHCP discovery recognize this bulb by MAC.
             dr.async_get(self.hass).async_get_or_create(
                 config_entry_id=self._entry.entry_id,
-                identifiers=self._attr_device_info["identifiers"],
+                identifiers=self.device_entry.identifiers,
                 connections={(dr.CONNECTION_NETWORK_MAC, mac)},
             )
         except HomeAssistantError as err:
