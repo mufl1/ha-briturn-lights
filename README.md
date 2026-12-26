@@ -18,6 +18,7 @@
 - Select and add multiple discovered bulbs in one setup flow, or add one by IP address.
 - Control power, brightness, RGB color, and warm/cool white color temperature.
 - Send commands directly over the local network; no cloud account is used by this integration.
+- Follow known bulbs when the router changes their IP address.
 - Limit concurrent bulb connections and retry a transient command timeout once.
 
 ## Compatibility
@@ -43,7 +44,7 @@ Copy `custom_components/briturn/` into `config/custom_components/briturn/` and r
 
 Choose **Scan the local network** to find bulbs, select the devices you want, and submit once. You can also choose **Enter IP address manually**.
 
-The scan checks enabled local IPv4 networks with up to 1,024 addresses. For larger subnets or bulbs on another VLAN, use manual setup. Reserving each bulb's IP address in the router is recommended.
+The scan checks enabled local IPv4 networks with up to 1,024 addresses. For larger subnets or bulbs on another VLAN, use manual setup. Reserving each bulb's IP address in the router is still recommended; see [IP address changes](docs/troubleshooting.md#a-bulb-went-offline-after-its-ip-address-changed).
 
 ## Troubleshooting and support
 

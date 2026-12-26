@@ -1,5 +1,6 @@
 DOMAIN = "briturn"
 
+CONF_BULB = "bulb"
 CONF_HOST = "host"
 CONF_HOSTS = "hosts"
 CONF_NAME = "name"

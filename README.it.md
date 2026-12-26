@@ -12,6 +12,7 @@ Integrazione locale per Home Assistant che individua e controlla lampadine Wi-Fi
 - Selezione e configurazione di più lampadine in un solo passaggio, oppure aggiunta tramite indirizzo IP.
 - Controllo di accensione, luminosità, colore RGB e temperatura del bianco caldo/freddo.
 - Comunicazione diretta sulla rete locale, senza usare un servizio cloud.
+- Riconoscimento delle lampadine già note quando il router cambia il loro indirizzo IP.
 - Connessioni TCP limitate e un nuovo tentativo automatico in caso di timeout temporaneo.
 
 ## Compatibilità
@@ -37,7 +38,7 @@ Copia `custom_components/briturn/` in `config/custom_components/briturn/`, riavv
 
 Scegli **Scansiona la rete locale**, seleziona le lampadine trovate e conferma una volta sola. In alternativa, puoi inserire manualmente l'indirizzo IP.
 
-La scansione controlla fino a 1.024 indirizzi per ogni rete IPv4 locale abilitata. Per sottoreti più grandi o lampadine su un'altra VLAN, usa l'inserimento manuale. È consigliato riservare gli indirizzi IP dal router.
+La scansione controlla fino a 1.024 indirizzi per ogni rete IPv4 locale abilitata. Per sottoreti più grandi o lampadine su un'altra VLAN, usa l'inserimento manuale. È comunque consigliato riservare gli indirizzi IP dal router: vedi [cambio di indirizzo IP](docs/troubleshooting.md#a-bulb-went-offline-after-its-ip-address-changed).
 
 ## Assistenza e contributi
 

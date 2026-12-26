@@ -23,6 +23,14 @@
           "hosts": "Discovered bulbs",
           "name": "Name prefix"
         }
+      },
+      "reconfigure": {
+        "title": "Change a bulb's IP address",
+        "description": "Enter the bulb's new IP address. Its entity, name, and automations stay the same.",
+        "data": {
+          "bulb": "Bulb",
+          "host": "New IP address"
+        }
       }
     },
     "error": {
@@ -31,7 +39,8 @@
     "abort": {
       "already_configured": "This bulb is already configured.",
       "all_configured": "All compatible bulbs found on the network are already configured.",
-      "no_devices_found": "No compatible bulbs were found. Check that the bulbs are paired and on the same local network, then try again or add an IP manually."
+      "no_devices_found": "No compatible bulbs were found. Check that the bulbs are paired and on the same local network, then try again or add an IP manually.",
+      "reconfigure_successful": "The bulb's IP address was updated."
     }
   }
 }
