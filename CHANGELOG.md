@@ -4,6 +4,8 @@ Notable changes are recorded here for each published release.
 
 ## Unreleased
 
+## 0.1.7
+
 - Learn each bulb's MAC address and follow it automatically when the router assigns a new IP, keeping the same entity and device.
 - Recognize known bulbs on a new IP during a network scan or manual setup instead of adding them again.
 - Mark a bulb unavailable when another configured bulb answers at its old IP.
